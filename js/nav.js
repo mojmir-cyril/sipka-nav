@@ -15,6 +15,12 @@ import {
 import { createSensorManager, needsCompassPermission } from './sensors.js';
 import { createCelebrationController } from './celebration.js';
 import { createMultiTapDetector, createSecretMapController } from './secret-map.js';
+import {
+  DEFAULT_ARROW_DESIGN,
+  getArrowDesign,
+  resolveArrowDesignId
+} from './arrow-designs.js';
+import { createRerouteController, ensureRouteEndsAtDestination } from './reroute.js';
 
 const navScreen = document.getElementById('nav-screen');
 const arrowRotator = document.getElementById('arrow-rotator');
@@ -29,6 +35,7 @@ const simHud = document.getElementById('sim-hud');
 const simStepLabel = document.getElementById('sim-step-label');
 const simToggleBtn = document.getElementById('sim-toggle-btn');
 const simSpeedBtn = document.getElementById('sim-speed-btn');
+const simOffrouteBtn = document.getElementById('sim-offroute-btn');
 const simFinishBtn = document.getElementById('sim-finish-btn');
 const simHeadingSlider = document.getElementById('sim-heading-slider');
 const simHeadingVal = document.getElementById('sim-heading-val');
@@ -42,6 +49,7 @@ const isDemoArrival = query.get('demo') === 'arrival';
 
 let activeRoute = null;
 let arrivalRadiusM = NAV_DEFAULTS.arrivalRadiusM;
+let currentArrowDesign = resolveArrowDesignId(query.get('d'));
 let lastSegIdx = 0;
 let userPos = null;
 let userAccuracyM = null;
@@ -53,7 +61,11 @@ let arrowVelocity = 0;
 let targetWarmGlow = 0;
 let hasArrived = false;
 let autoRouteFetched = false;
+let rerouteVersion = 0;
+let whisperRestoreTimer = null;
+let onSimRouteRecalculated = null;
 
+const rerouteCtrl = createRerouteController();
 const celebration = createCelebrationController(celebrationScreen, fireworksCanvas);
 
 function getSecretMapState() {
@@ -61,6 +73,7 @@ function getSecretMapState() {
     route: activeRoute,
     destination: { lat: DESTINATION.lat, lng: DESTINATION.lng },
     arrivalRadiusM,
+    arrowDesign: currentArrowDesign,
     userPos,
     accuracyM: userAccuracyM,
     headingDeg: deviceHeading,
@@ -78,8 +91,30 @@ const secretMap = createSecretMapController({
   backBtn: document.getElementById('secret-map-back-btn'),
   locateBtn: document.getElementById('secret-map-locate-btn'),
   fitBtn: document.getElementById('secret-map-fit-btn'),
+  designStripEl: document.getElementById('secret-design-strip'),
+  onSelectDesign: (id) => applyArrowDesign(id),
   getState: getSecretMapState
 });
+
+function applyArrowDesign(designId) {
+  const design = getArrowDesign(designId);
+  currentArrowDesign = design.id;
+  arrowRotator.innerHTML = design.renderSvg('nav');
+
+  const rootStyle = document.documentElement.style;
+  rootStyle.setProperty('--bg-deep', design.theme.bgDeep);
+  rootStyle.setProperty('--bg-outer', design.theme.bgOuter);
+  rootStyle.setProperty('--glow-rgb', design.theme.glowRgb);
+  rootStyle.setProperty('--aura-rgb', design.theme.auraRgb);
+  rootStyle.setProperty('--accent-dot', design.theme.dotColor);
+
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) {
+    themeMeta.setAttribute('content', design.theme.bgDeep);
+  }
+
+  secretMap.update(getSecretMapState());
+}
 
 function hideWhisper() {
   statusWhisper.classList.add('hidden');
@@ -93,6 +128,10 @@ function setWhisper(text) {
 function triggerArrival() {
   if (hasArrived) return;
   hasArrived = true;
+  if (whisperRestoreTimer) {
+    clearTimeout(whisperRestoreTimer);
+    whisperRestoreTimer = null;
+  }
   secretMap.close();
   navScreen.classList.add('hidden');
   sensorPrompt.classList.add('hidden');
@@ -140,6 +179,61 @@ async function silentFetchPedestrianRoute(from, to) {
   return null;
 }
 
+async function maybeRecalculateOffRoute(navState) {
+  if (hasArrived || !userPos || !activeRoute || activeRoute.length < 2) return;
+  const shouldReroute = rerouteCtrl.evaluate({
+    offRouteDist: navState.offRouteDist,
+    directDistToDest: navState.directDistToDest,
+    arrivalRadiusM,
+    accuracyM: userAccuracyM
+  });
+  if (!shouldReroute) return;
+
+  rerouteCtrl.markStarted();
+  const reqVersion = ++rerouteVersion;
+  const dest = activeRoute[activeRoute.length - 1];
+  const origin = { ...userPos };
+
+  if (whisperRestoreTimer) {
+    clearTimeout(whisperRestoreTimer);
+    whisperRestoreTimer = null;
+  }
+  setWhisper('Přepočítávám trasu…');
+
+  const apiRoute = await silentFetchPedestrianRoute(origin, dest);
+  if (hasArrived || reqVersion !== rerouteVersion) {
+    rerouteCtrl.reset();
+    return;
+  }
+
+  if (apiRoute && apiRoute.length >= 2) {
+    const nextRoute = ensureRouteEndsAtDestination(apiRoute, dest);
+    activeRoute = nextRoute;
+    lastSegIdx = 0;
+    rerouteCtrl.markSucceeded();
+    onSimRouteRecalculated?.(nextRoute);
+    updateNavigationFrame();
+    secretMap.update(getSecretMapState(), { force: true });
+
+    setWhisper('Trasa přepočítána');
+    whisperRestoreTimer = setTimeout(() => {
+      whisperRestoreTimer = null;
+      if (isSim) {
+        setWhisper('Simulátor trasy');
+      } else {
+        hideWhisper();
+      }
+    }, 2600);
+  } else {
+    rerouteCtrl.markFailed();
+    if (isSim) {
+      setWhisper('Simulátor trasy');
+    } else {
+      hideWhisper();
+    }
+  }
+}
+
 function updateNavigationFrame() {
   if (hasArrived || !userPos) return;
 
@@ -179,6 +273,8 @@ function updateNavigationFrame() {
 
   if (navState.arrived) {
     triggerArrival();
+  } else {
+    maybeRecalculateOffRoute(navState);
   }
 }
 
@@ -206,8 +302,14 @@ function initRouteFromHash() {
   if (parsed && parsed.points.length >= 2) {
     activeRoute = parsed.points;
     arrivalRadiusM = parsed.arrivalRadiusM;
+    const targetDesign =
+      parsed.arrowDesign !== DEFAULT_ARROW_DESIGN
+        ? parsed.arrowDesign
+        : (query.get('d') || parsed.arrowDesign);
+    applyArrowDesign(targetDesign);
     return true;
   }
+  applyArrowDesign(query.get('d'));
   return false;
 }
 
@@ -221,31 +323,57 @@ function runSimulator() {
   simHud.classList.remove('hidden');
   setWhisper('Simulátor trasy');
 
-  // Pre-compute cumulative distances along activeRoute
-  const cumDist = [0];
-  for (let i = 0; i < activeRoute.length - 1; i++) {
-    cumDist.push(cumDist[i] + haversineDistance(activeRoute[i], activeRoute[i + 1]));
-  }
-  const totalLen = cumDist[cumDist.length - 1];
+  let cumDist = [];
+  let totalLen = 0;
+  const rebuildSimTrack = (route) => {
+    cumDist = [0];
+    for (let i = 0; i < route.length - 1; i++) {
+      cumDist.push(cumDist[i] + haversineDistance(route[i], route[i + 1]));
+    }
+    totalLen = cumDist[cumDist.length - 1];
+  };
+  rebuildSimTrack(activeRoute);
 
   let walkedMeters = 0;
   let paused = false;
   let speedMul = 2;
+  let simDetourOffset = null;
   let lastTick = performance.now();
 
-  const interpolateAt = (distM) => {
+  const interpolateBaseAt = (distM) => {
     const clamped = Math.max(0, Math.min(totalLen, distM));
     for (let i = 0; i < cumDist.length - 1; i++) {
       if (clamped <= cumDist[i + 1] || i === cumDist.length - 2) {
         const segLen = Math.max(0.01, cumDist[i + 1] - cumDist[i]);
         const t = (clamped - cumDist[i]) / segLen;
         return {
+          segIdx: i,
           lat: activeRoute[i].lat + t * (activeRoute[i + 1].lat - activeRoute[i].lat),
           lng: activeRoute[i].lng + t * (activeRoute[i + 1].lng - activeRoute[i].lng)
         };
       }
     }
-    return { ...activeRoute[activeRoute.length - 1] };
+    const last = activeRoute[activeRoute.length - 1];
+    return { segIdx: Math.max(0, activeRoute.length - 2), lat: last.lat, lng: last.lng };
+  };
+
+  const interpolateAt = (distM) => {
+    const base = interpolateBaseAt(distM);
+    if (!simDetourOffset) {
+      return { lat: base.lat, lng: base.lng };
+    }
+    return {
+      lat: base.lat + simDetourOffset.dLat,
+      lng: base.lng + simDetourOffset.dLng
+    };
+  };
+
+  onSimRouteRecalculated = (newRoute) => {
+    simDetourOffset = null;
+    if (simOffrouteBtn) simOffrouteBtn.textContent = 'Odchylka';
+    walkedMeters = 0;
+    rebuildSimTrack(newRoute);
+    userPos = interpolateAt(0);
   };
 
   simToggleBtn.addEventListener('click', () => {
@@ -261,7 +389,39 @@ function runSimulator() {
     simSpeedBtn.textContent = `${speedMul}×`;
   });
 
+  simOffrouteBtn?.addEventListener('click', () => {
+    if (simDetourOffset) {
+      simDetourOffset = null;
+      simOffrouteBtn.textContent = 'Odchylka';
+      userPos = interpolateAt(walkedMeters);
+      updateNavigationFrame();
+      secretMap.update(getSecretMapState(), { force: true });
+      return;
+    }
+
+    const base = interpolateBaseAt(walkedMeters);
+    const a = activeRoute[base.segIdx];
+    const b = activeRoute[Math.min(activeRoute.length - 1, base.segIdx + 1)];
+    const segBearingDeg = haversineDistance(a, b) > 0.5 ? initialBearing(a, b) : 0;
+    const perpRad = ((segBearingDeg + 90) * Math.PI) / 180;
+    const offsetM = 75;
+    const metersPerDegLat = 111320;
+    const metersPerDegLng = Math.max(1000, 111320 * Math.cos((base.lat * Math.PI) / 180));
+
+    simDetourOffset = {
+      dLat: (Math.cos(perpRad) * offsetM) / metersPerDegLat,
+      dLng: (Math.sin(perpRad) * offsetM) / metersPerDegLng
+    };
+    simOffrouteBtn.textContent = 'Zpět na trasu';
+    userPos = interpolateAt(walkedMeters);
+    simStepLabel.textContent = 'Simulátor · mimo trasu';
+    updateNavigationFrame();
+    secretMap.update(getSecretMapState(), { force: true });
+  });
+
   simFinishBtn.addEventListener('click', () => {
+    simDetourOffset = null;
+    if (simOffrouteBtn) simOffrouteBtn.textContent = 'Odchylka';
     walkedMeters = totalLen;
     userPos = interpolateAt(walkedMeters);
     updateNavigationFrame();
@@ -277,9 +437,14 @@ function runSimulator() {
     const dt = Math.min(0.1, (now - lastTick) / 1000);
     lastTick = now;
     if (!hasArrived && !paused) {
-      walkedMeters = Math.min(totalLen, walkedMeters + dt * 16 * speedMul);
+      const stepSpeed = simDetourOffset ? 1.4 : 16 * speedMul;
+      walkedMeters = Math.min(totalLen, walkedMeters + dt * stepSpeed);
       userPos = interpolateAt(walkedMeters);
-      simStepLabel.textContent = `Simulátor · ${Math.round((walkedMeters / Math.max(1, totalLen)) * 100)} %`;
+      simStepLabel.textContent = simDetourOffset
+        ? 'Simulátor · mimo trasu'
+        : `Simulátor · ${Math.round((walkedMeters / Math.max(1, totalLen)) * 100)} %`;
+      updateNavigationFrame();
+    } else if (!hasArrived && simDetourOffset) {
       updateNavigationFrame();
     }
     if (!hasArrived) {
@@ -308,14 +473,16 @@ function runLiveNavigation(hasPresetRoute) {
       if (pos.accuracy > 120 && !firstFix) return;
       userPos = { lat: pos.lat, lng: pos.lng };
       userAccuracyM = Number.isFinite(pos.accuracy) ? pos.accuracy : null;
-      hideWhisper();
+      if (!rerouteCtrl.isInFlight() && !whisperRestoreTimer) {
+        hideWhisper();
+      }
 
       // Fallback when opened without #r=...: silently resolve destination & walking route
       if (!hasPresetRoute && !autoRouteFetched) {
         autoRouteFetched = true;
         const dest = await silentGeocodeDestination();
         const apiRoute = await silentFetchPedestrianRoute(userPos, dest);
-        activeRoute = apiRoute ?? [userPos, dest];
+        activeRoute = ensureRouteEndsAtDestination(apiRoute ?? [userPos, dest], dest);
         secretMap.update(getSecretMapState(), { force: true });
       }
 
@@ -382,6 +549,8 @@ if (isDemoArrival) {
 } else {
   const hasPresetRoute = initRouteFromHash();
   window.addEventListener('hashchange', () => {
+    rerouteVersion++;
+    rerouteCtrl.reset();
     initRouteFromHash();
     lastSegIdx = 0;
     updateNavigationFrame();

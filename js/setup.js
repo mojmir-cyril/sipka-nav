@@ -14,6 +14,11 @@ import {
   serializeRouteHash
 } from './geo.js';
 import { renderQrToCanvas, renderQrToSvg } from './qr.js';
+import {
+  ARROW_DESIGNS,
+  DEFAULT_ARROW_DESIGN,
+  getArrowDesign
+} from './arrow-designs.js';
 
 const geocodeBadge = document.getElementById('geocode-badge');
 const startSearchInput = document.getElementById('start-search-input');
@@ -35,6 +40,8 @@ const qrMetaPill = document.getElementById('qr-meta-pill');
 const baseUrlInput = document.getElementById('base-url-input');
 const radiusSlider = document.getElementById('radius-slider');
 const radiusValueEl = document.getElementById('radius-value');
+const arrowDesignPicker = document.getElementById('arrow-design-picker');
+const arrowDesignLabel = document.getElementById('arrow-design-label');
 const statLengthEl = document.getElementById('stat-length');
 const statPointsEl = document.getElementById('stat-points');
 const statCharsEl = document.getElementById('stat-chars');
@@ -59,6 +66,7 @@ let alternatives = []; // [{ label, points, distanceM, durationS }]
 let selectedAltIndex = 0;
 let activeRoutePoints = [...SAMPLE_WALK_ROUTE];
 let arrivalRadiusM = NAV_DEFAULTS.arrivalRadiusM;
+let selectedArrowDesign = DEFAULT_ARROW_DESIGN;
 let currentShareUrl = `${defaultPublicBase}`;
 
 // Leaflet map state (graceful if Leaflet CDN unavailable)
@@ -87,7 +95,7 @@ function normalizeBaseUrl(raw) {
 function buildFinalNavUrl() {
   const base = normalizeBaseUrl(baseUrlInput.value);
   const simplified = simplifyRoute(activeRoutePoints, NAV_DEFAULTS.simplifyToleranceM);
-  const hash = serializeRouteHash(simplified, arrivalRadiusM);
+  const hash = serializeRouteHash(simplified, arrivalRadiusM, selectedArrowDesign);
   return {
     fullUrl: `${base}${hash}`,
     hash,
@@ -530,7 +538,39 @@ copyLinkBtn.addEventListener('click', async () => {
   }
 });
 
+function renderArrowDesignPicker() {
+  if (!arrowDesignPicker) return;
+  arrowDesignPicker.innerHTML = '';
+
+  const active = getArrowDesign(selectedArrowDesign);
+  if (arrowDesignLabel) {
+    arrowDesignLabel.textContent = active.label;
+  }
+
+  ARROW_DESIGNS.forEach((design) => {
+    const isSelected = design.id === active.id;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `arrow-design-card${isSelected ? ' selected' : ''}`;
+    btn.setAttribute('role', 'radio');
+    btn.setAttribute('aria-checked', isSelected ? 'true' : 'false');
+    btn.innerHTML = `
+      <span class="arrow-design-preview" style="background: radial-gradient(circle at 50% 50%, ${design.theme.bgOuter} 0%, ${design.theme.bgDeep} 100%);">
+        ${design.renderSvg('setup-preview')}
+      </span>
+      <span class="arrow-design-name">${design.label}</span>
+    `;
+    btn.addEventListener('click', () => {
+      selectedArrowDesign = design.id;
+      renderArrowDesignPicker();
+      updateQrDisplay();
+    });
+    arrowDesignPicker.appendChild(btn);
+  });
+}
+
 // Initialize
+renderArrowDesignPicker();
 initMap();
 renderMapOverlays();
 renderAlternativesUi();

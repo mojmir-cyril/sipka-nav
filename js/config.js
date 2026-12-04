@@ -17,7 +17,11 @@ export const NAV_DEFAULTS = {
   lookaheadM: 22,
   offRouteThresholdM: 35,
   cornerAngleDeg: 35,
-  simplifyToleranceM: 5
+  simplifyToleranceM: 5,
+  rerouteThresholdM: 42,
+  rerouteConfirmMs: 4000,
+  rerouteCooldownMs: 12000,
+  rerouteMaxBackoffMs: 60000
 };
 
 export const API_ENDPOINTS = {

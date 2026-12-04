@@ -1,4 +1,5 @@
 import { NAV_DEFAULTS } from './config.js';
+import { DEFAULT_ARROW_DESIGN, resolveArrowDesignId } from './arrow-designs.js';
 
 const EARTH_RADIUS_M = 6371000;
 const DEG_TO_RAD = Math.PI / 180;
@@ -209,14 +210,23 @@ export function decodePolyline(encoded) {
   return points;
 }
 
-export function serializeRouteHash(points, arrivalRadiusM = NAV_DEFAULTS.arrivalRadiusM) {
+export function serializeRouteHash(
+  points,
+  arrivalRadiusM = NAV_DEFAULTS.arrivalRadiusM,
+  arrowDesign = DEFAULT_ARROW_DESIGN
+) {
   const encoded = encodePolyline(points);
   if (!encoded) return '';
+  const parts = [`r=${encoded}`];
   const roundedRadius = Math.round(arrivalRadiusM);
   if (roundedRadius !== NAV_DEFAULTS.arrivalRadiusM) {
-    return `#r=${encoded}&a=${roundedRadius}`;
+    parts.push(`a=${roundedRadius}`);
   }
-  return `#r=${encoded}`;
+  const designId = resolveArrowDesignId(arrowDesign);
+  if (designId !== DEFAULT_ARROW_DESIGN) {
+    parts.push(`d=${designId}`);
+  }
+  return `#${parts.join('&')}`;
 }
 
 export function parseRouteHash(hashString) {
@@ -234,7 +244,8 @@ export function parseRouteHash(hashString) {
     Number.isFinite(parsedA) && parsedA >= 5 && parsedA <= 200
       ? parsedA
       : NAV_DEFAULTS.arrivalRadiusM;
-  return { points, arrivalRadiusM };
+  const arrowDesign = resolveArrowDesignId(params.get('d'));
+  return { points, arrivalRadiusM, arrowDesign };
 }
 
 function projectOntoSegment(userPos, a, b) {

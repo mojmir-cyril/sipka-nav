@@ -7,6 +7,7 @@
 
 :root {
   --bg-deep: #14110f;
+  --bg-outer: #1c1612;
   --bg-warm: #24160c;
   --ink-cream: #fff4e4;
   --ink-muted: rgba(255, 244, 228, 0.72);
@@ -14,6 +15,9 @@
   --amber-gold: #ffd166;
   --amber-mid: #ff9f1c;
   --amber-deep: #e86f0c;
+  --glow-rgb: 255, 168, 48;
+  --aura-rgb: 255, 190, 75;
+  --accent-dot: #ff9f1c;
   --warm-glow: 0;
 }
 
@@ -48,11 +52,11 @@ body {
   background:
     radial-gradient(
       circle at 50% 48%,
-      rgba(255, 168, 48, calc(0.08 + var(--warm-glow) * 0.28)) 0%,
-      rgba(232, 111, 12, calc(0.03 + var(--warm-glow) * 0.14)) 36%,
+      rgba(var(--glow-rgb), calc(0.08 + var(--warm-glow) * 0.28)) 0%,
+      rgba(var(--glow-rgb), calc(0.03 + var(--warm-glow) * 0.14)) 36%,
       rgba(20, 17, 15, 0) 70%
     ),
-    radial-gradient(circle at 50% 50%, #1c1612 0%, var(--bg-deep) 100%);
+    radial-gradient(circle at 50% 50%, var(--bg-outer) 0%, var(--bg-deep) 100%);
   transition: background 400ms ease;
 }
 
@@ -82,7 +86,7 @@ body {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--amber-mid);
+  background: var(--accent-dot);
   animation: pulseDot 1.4s ease-in-out infinite;
 }
 
@@ -115,8 +119,8 @@ body {
   border-radius: 50%;
   background: radial-gradient(
     circle,
-    rgba(255, 190, 75, calc(0.14 + var(--warm-glow) * 0.25)) 0%,
-    rgba(232, 111, 12, 0) 70%
+    rgba(var(--aura-rgb), calc(0.14 + var(--warm-glow) * 0.25)) 0%,
+    rgba(var(--glow-rgb), 0) 70%
   );
   filter: blur(22px);
   transform: scale(calc(1 + var(--warm-glow) * 0.14));
@@ -142,10 +146,10 @@ body {
 
 @keyframes nearArrowPulse {
   0%, 100% {
-    filter: drop-shadow(0 16px 34px rgba(255, 159, 28, 0.35));
+    filter: drop-shadow(0 16px 34px rgba(var(--glow-rgb), 0.35));
   }
   50% {
-    filter: drop-shadow(0 18px 48px rgba(255, 209, 102, 0.72));
+    filter: drop-shadow(0 18px 48px rgba(var(--aura-rgb), 0.72));
   }
 }
 
@@ -154,7 +158,7 @@ body {
   height: 100%;
   overflow: visible;
   filter: drop-shadow(0 18px 38px rgba(0, 0, 0, 0.55))
-          drop-shadow(0 0 28px rgba(255, 159, 28, 0.28));
+          drop-shadow(0 0 28px rgba(var(--glow-rgb), 0.28));
 }
 
 /* Bottom subtle readout */
@@ -421,9 +425,48 @@ body {
 }
 
 .secret-map-footer {
-  padding: 12px 14px max(14px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 14px max(14px, env(safe-area-inset-bottom));
   background: rgba(24, 18, 14, 0.96);
   border-top: 1px solid rgba(255, 209, 102, 0.18);
+}
+
+.secret-design-strip {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.secret-design-chip {
+  height: 40px;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 244, 228, 0.16);
+  background: #1a1410;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color 150ms ease, background 150ms ease, transform 120ms ease;
+}
+
+.secret-design-chip .nav-arrow-svg {
+  width: 24px;
+  height: 24px;
+  filter: none;
+}
+
+.secret-design-chip.active {
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.2);
+  box-shadow: inset 0 0 0 1px rgba(255, 209, 102, 0.45);
+}
+
+.secret-design-chip:active {
+  transform: scale(0.95);
 }
 
 .secret-map-back-btn {

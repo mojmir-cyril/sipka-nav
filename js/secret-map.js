@@ -1,4 +1,5 @@
 import { formatDistance } from './geo.js';
+import { ARROW_DESIGNS } from './arrow-designs.js';
 
 const LEAFLET_CSS_URL = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
 const LEAFLET_JS_URL = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
@@ -207,6 +208,8 @@ export function createSecretMapController({
   backBtn,
   locateBtn,
   fitBtn,
+  designStripEl,
+  onSelectDesign,
   getState
 }) {
   let isOpen = false;
@@ -226,6 +229,40 @@ export function createSecretMapController({
 
   let lastDrawTime = 0;
   let lastRouteRef = null;
+  const designChips = [];
+
+  function syncDesignStrip(activeId) {
+    for (const { id, btn } of designChips) {
+      const isActive = id === activeId;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-checked', isActive ? 'true' : 'false');
+    }
+  }
+
+  function renderDesignStrip() {
+    if (!designStripEl || typeof document === 'undefined') return;
+    designStripEl.innerHTML = '';
+    designChips.length = 0;
+
+    for (const design of ARROW_DESIGNS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'secret-design-chip';
+      btn.setAttribute('role', 'radio');
+      btn.setAttribute('aria-checked', 'false');
+      btn.setAttribute('aria-label', design.label);
+      btn.title = design.label;
+      btn.innerHTML = design.renderSvg('secret-chip');
+      btn.addEventListener('click', () => {
+        onSelectDesign?.(design.id);
+        syncDesignStrip(design.id);
+      });
+      designStripEl.appendChild(btn);
+      designChips.push({ id: design.id, btn });
+    }
+  }
+
+  renderDesignStrip();
 
   function updateStats(state) {
     if (!statsEl) return;
@@ -549,6 +586,9 @@ export function createSecretMapController({
     const current = state ?? getState?.();
     updateStats(current);
     updateHeadingCone(current?.headingDeg);
+    if (current?.arrowDesign) {
+      syncDesignStrip(current.arrowDesign);
+    }
 
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
     const routeChanged = current?.route !== lastRouteRef;
@@ -578,6 +618,9 @@ export function createSecretMapController({
 
     const initialState = getState?.();
     updateStats(initialState);
+    if (initialState?.arrowDesign) {
+      syncDesignStrip(initialState.arrowDesign);
+    }
 
     if (!map && !usingFallback) {
       loadingEl?.classList.remove('hidden');
