@@ -81,6 +81,31 @@
     <div class="sensor-pill">Klepnutím kamkoliv aktivujte kompas a GPS</div>
   </div>
 
+  <!-- Tajný náhled trasy a aktuální polohy (otevírá se 5× klepnutím na vzdálenost) -->
+  <section id="secret-map-overlay" class="secret-map-overlay hidden" aria-label="Tajný náhled trasy a polohy">
+    <header class="secret-map-header">
+      <div class="secret-map-meta">
+        <div class="secret-map-title">Trasa a poloha</div>
+        <div id="secret-map-stats" class="secret-map-stats"></div>
+      </div>
+      <button id="secret-map-close-top" type="button" class="secret-map-icon-btn" aria-label="Zavřít mapu">✕</button>
+    </header>
+
+    <div class="secret-map-body">
+      <div id="secret-map-canvas" class="secret-map-canvas"></div>
+      <div id="secret-map-fallback" class="secret-map-fallback hidden"></div>
+      <div id="secret-map-loading" class="secret-map-loading hidden">Načítám mapu…</div>
+      <div class="secret-map-fab-col">
+        <button id="secret-map-locate-btn" type="button" class="secret-map-fab" aria-label="Vycentrovat na moji polohu" title="Moje poloha">◎</button>
+        <button id="secret-map-fit-btn" type="button" class="secret-map-fab" aria-label="Zobrazit celou trasu" title="Celá trasa">⛶</button>
+      </div>
+    </div>
+
+    <footer class="secret-map-footer">
+      <button id="secret-map-back-btn" type="button" class="secret-map-back-btn">← Zpět na šipku</button>
+    </footer>
+  </section>
+
   <!-- Finální oslava po dosažení cíle -->
   <section id="celebration-screen" class="celebration-screen hidden" aria-live="polite">
     <canvas id="fireworks-canvas" aria-hidden="true"></canvas>

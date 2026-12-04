@@ -14,6 +14,7 @@ import {
 } from './geo.js';
 import { createSensorManager, needsCompassPermission } from './sensors.js';
 import { createCelebrationController } from './celebration.js';
+import { createMultiTapDetector, createSecretMapController } from './secret-map.js';
 
 const navScreen = document.getElementById('nav-screen');
 const arrowRotator = document.getElementById('arrow-rotator');
@@ -43,6 +44,8 @@ let activeRoute = null;
 let arrivalRadiusM = NAV_DEFAULTS.arrivalRadiusM;
 let lastSegIdx = 0;
 let userPos = null;
+let userAccuracyM = null;
+let lastNavState = null;
 let deviceHeading = 0;
 let targetArrowAngle = 0;
 let displayArrowAngle = 0;
@@ -52,6 +55,31 @@ let hasArrived = false;
 let autoRouteFetched = false;
 
 const celebration = createCelebrationController(celebrationScreen, fireworksCanvas);
+
+function getSecretMapState() {
+  return {
+    route: activeRoute,
+    destination: { lat: DESTINATION.lat, lng: DESTINATION.lng },
+    arrivalRadiusM,
+    userPos,
+    accuracyM: userAccuracyM,
+    headingDeg: deviceHeading,
+    navState: lastNavState
+  };
+}
+
+const secretMap = createSecretMapController({
+  overlayEl: document.getElementById('secret-map-overlay'),
+  mapCanvasEl: document.getElementById('secret-map-canvas'),
+  fallbackEl: document.getElementById('secret-map-fallback'),
+  loadingEl: document.getElementById('secret-map-loading'),
+  statsEl: document.getElementById('secret-map-stats'),
+  closeTopBtn: document.getElementById('secret-map-close-top'),
+  backBtn: document.getElementById('secret-map-back-btn'),
+  locateBtn: document.getElementById('secret-map-locate-btn'),
+  fitBtn: document.getElementById('secret-map-fit-btn'),
+  getState: getSecretMapState
+});
 
 function hideWhisper() {
   statusWhisper.classList.add('hidden');
@@ -65,6 +93,7 @@ function setWhisper(text) {
 function triggerArrival() {
   if (hasArrived) return;
   hasArrived = true;
+  secretMap.close();
   navScreen.classList.add('hidden');
   sensorPrompt.classList.add('hidden');
   celebrationScreen.classList.remove('hidden');
@@ -124,12 +153,14 @@ function updateNavigationFrame() {
     const dest = activeRoute?.[0] ?? { lat: DESTINATION.lat, lng: DESTINATION.lng };
     const dist = haversineDistance(userPos, dest);
     navState = {
+      targetPoint: dest,
       targetBearing: initialBearing(userPos, dest),
       remainingMeters: dist,
       arrived: dist <= arrivalRadiusM
     };
   }
 
+  lastNavState = navState;
   distanceReadout.textContent = formatDistance(navState.remainingMeters);
 
   // Warm background glow under 120 m
@@ -143,6 +174,8 @@ function updateNavigationFrame() {
 
   const relativeAngle = navState.targetBearing - deviceHeading;
   targetArrowAngle = relativeAngle;
+
+  secretMap.update(getSecretMapState());
 
   if (navState.arrived) {
     triggerArrival();
@@ -184,6 +217,7 @@ function runSimulator() {
     activeRoute = SAMPLE_WALK_ROUTE.map((p) => ({ ...p }));
   }
 
+  userAccuracyM = 6;
   simHud.classList.remove('hidden');
   setWhisper('Simulátor trasy');
 
@@ -263,12 +297,17 @@ function runLiveNavigation(hasPresetRoute) {
   const sensors = createSensorManager({
     onHeading(headingDeg) {
       deviceHeading = headingDeg;
-      updateNavigationFrame();
+      if (!userPos) {
+        secretMap.update(getSecretMapState());
+      } else {
+        updateNavigationFrame();
+      }
     },
     async onPosition(pos) {
       const firstFix = userPos === null;
       if (pos.accuracy > 120 && !firstFix) return;
       userPos = { lat: pos.lat, lng: pos.lng };
+      userAccuracyM = Number.isFinite(pos.accuracy) ? pos.accuracy : null;
       hideWhisper();
 
       // Fallback when opened without #r=...: silently resolve destination & walking route
@@ -277,6 +316,7 @@ function runLiveNavigation(hasPresetRoute) {
         const dest = await silentGeocodeDestination();
         const apiRoute = await silentFetchPedestrianRoute(userPos, dest);
         activeRoute = apiRoute ?? [userPos, dest];
+        secretMap.update(getSecretMapState(), { force: true });
       }
 
       updateNavigationFrame();
@@ -303,6 +343,32 @@ function runLiveNavigation(hasPresetRoute) {
   }
 }
 
+// --- Secret Map Trigger (5x rapid taps on distance readout, or 'M' key) ---
+const secretTapDetector = createMultiTapDetector({
+  requiredTaps: 5,
+  maxIntervalMs: 650,
+  maxTotalMs: 2200,
+  onTrigger: () => {
+    if (!hasArrived && !isDemoArrival) {
+      secretMap.open();
+    }
+  }
+});
+
+distanceReadout.addEventListener('click', () => {
+  if (!hasArrived && !isDemoArrival) {
+    secretTapDetector.registerTap();
+  }
+});
+
+window.addEventListener('keydown', (e) => {
+  if (hasArrived || isDemoArrival) return;
+  if (e.key !== 'm' && e.key !== 'M') return;
+  const tag = document.activeElement?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  secretMap.toggle();
+});
+
 // --- Bootstrap ---
 requestAnimationFrame(animateArrow);
 
@@ -319,6 +385,7 @@ if (isDemoArrival) {
     initRouteFromHash();
     lastSegIdx = 0;
     updateNavigationFrame();
+    secretMap.update(getSecretMapState(), { force: true });
   });
 
   if (isSim) {
