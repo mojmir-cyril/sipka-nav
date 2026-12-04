@@ -1,0 +1,19 @@
+{
+  "name": "Šipka — Navigace",
+  "short_name": "Šipka",
+  "description": "Celoobrazovková šipková navigace po zvolené pěší trase.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#14110F",
+  "theme_color": "#14110F",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

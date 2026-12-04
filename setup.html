@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plánovač pěší trasy a QR kódu — Šipka</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+  <link rel="stylesheet" href="./css/setup.css" />
+</head>
+<body>
+  <div class="setup-shell">
+    <!-- Levý / horní mapový panel -->
+    <section class="map-panel" aria-label="Mapa a výběr trasy">
+      <header class="map-toolbar">
+        <div class="brand-row">
+          <img src="./assets/icon.svg" alt="" class="brand-icon" />
+          <div>
+            <h1>Plánovač pěší šipky</h1>
+            <p class="dest-summary">Cíl: <strong>Pancakes House</strong> · Táborská 4566/79, Brno <span id="geocode-badge" class="badge">Výchozí bod</span></p>
+          </div>
+        </div>
+
+        <div class="search-bar">
+          <input
+            id="start-search-input"
+            type="text"
+            placeholder="Zadejte startovní adresu v Brně (např. Stará osada)…"
+            aria-label="Hledat startovní adresu"
+          />
+          <button id="start-search-btn" type="button" class="btn">Hledat start</button>
+          <button id="my-location-btn" type="button" class="btn secondary">Moje poloha</button>
+        </div>
+
+        <div class="controls-row">
+          <div class="mode-switch" role="group" aria-label="Režim trasy">
+            <button id="mode-api-btn" type="button" class="mode-btn active">Pěší trasa po ulicích (API)</button>
+            <button id="mode-manual-btn" type="button" class="mode-btn">Vlastní body ručně</button>
+          </div>
+          <div class="point-actions">
+            <button id="undo-point-btn" type="button" class="btn ghost">Zpět o bod</button>
+            <button id="clear-points-btn" type="button" class="btn ghost">Vymazat body</button>
+          </div>
+        </div>
+
+        <div class="presets-row">
+          <span class="presets-label">Rychlý start:</span>
+          <div id="presets-container" class="presets-chips"></div>
+        </div>
+      </header>
+
+      <div id="map-container" class="map-container">
+        <div id="map-status-banner" class="map-status-banner hidden"></div>
+      </div>
+    </section>
+
+    <!-- Pravý / spodní ovládací panel s alternativami trasy a QR kódem -->
+    <aside class="sidebar-panel" aria-label="Výběr trasy a QR kód">
+      <section class="panel-card">
+        <div class="card-head">
+          <h2>1. Zvolená pěší trasa</h2>
+          <span id="route-status-pill" class="pill">Vyberte start</span>
+        </div>
+        <p id="route-hint" class="muted-hint">
+          Klikněte do mapy, vyhledejte adresu nebo zvolte rychlý start. Každé další kliknutí přidá průchozí bod.
+        </p>
+        <div id="route-alternatives" class="alternatives-list"></div>
+      </section>
+
+      <section class="panel-card qr-card">
+        <div class="card-head">
+          <h2>2. QR kód pro okamžitou šipku</h2>
+          <span id="qr-meta-pill" class="pill">—</span>
+        </div>
+
+        <div class="qr-stage">
+          <div class="qr-box">
+            <canvas id="qr-canvas" width="280" height="280"></canvas>
+          </div>
+          <p class="print-only-title">Naskenuj a jdi za šipkou…</p>
+        </div>
+
+        <div class="field-group">
+          <label for="base-url-input">Veřejná HTTPS adresa aplikace (pro QR kód)</label>
+          <input id="base-url-input" type="url" spellcheck="false" />
+        </div>
+
+        <div class="field-group">
+          <div class="slider-label-row">
+            <label for="radius-slider">Okruh dosažení cíle</label>
+            <strong id="radius-value">18 m</strong>
+          </div>
+          <input id="radius-slider" type="range" min="10" max="40" step="1" value="18" />
+        </div>
+
+        <div id="qr-stats" class="qr-stats">
+          <span>Délka trasy: <strong id="stat-length">—</strong></span>
+          <span>Body v QR: <strong id="stat-points">—</strong></span>
+          <span>Délka odkazu: <strong id="stat-chars">—</strong></span>
+        </div>
+
+        <div class="action-grid">
+          <button id="download-png-btn" type="button" class="btn primary">Stáhnout PNG</button>
+          <button id="download-svg-btn" type="button" class="btn secondary">Stáhnout SVG</button>
+          <button id="print-card-btn" type="button" class="btn secondary">Vytisknout QR kartu</button>
+          <button id="copy-link-btn" type="button" class="btn secondary">Kopírovat odkaz</button>
+        </div>
+
+        <div class="preview-actions">
+          <a id="sim-link" href="./index.html?sim=1" target="_blank" rel="noopener" class="btn accent-outline">
+            Otestovat v simulátoru
+          </a>
+          <a href="./index.html?demo=arrival" target="_blank" rel="noopener" class="btn ghost-outline">
+            Náhled finální animace
+          </a>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    crossorigin=""
+  ></script>
+  <script type="module" src="./js/setup.js"></script>
+</body>
+</html>

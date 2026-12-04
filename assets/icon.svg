@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E1814" />
+      <stop offset="100%" stop-color="#14110F" />
+    </linearGradient>
+    <linearGradient id="arrowGrad" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#FFE08A" />
+      <stop offset="48%" stop-color="#FFB02E" />
+      <stop offset="100%" stop-color="#E86F0C" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)" />
+  <path
+    d="M256 78 L408 392 C414 404 401 417 389 411 L256 344 L123 411 C111 417 98 404 104 392 Z"
+    fill="url(#arrowGrad)"
+  />
+  <path
+    d="M256 96 L256 328 L138 388 Z"
+    fill="#FFF3CF"
+    opacity="0.22"
+  />
+</svg>

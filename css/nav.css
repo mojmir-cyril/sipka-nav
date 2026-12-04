@@ -1,0 +1,262 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:root {
+  --bg-deep: #14110f;
+  --bg-warm: #24160c;
+  --ink-cream: #fff4e4;
+  --ink-muted: rgba(255, 244, 228, 0.72);
+  --ink-subtle: rgba(255, 244, 228, 0.48);
+  --amber-gold: #ffd166;
+  --amber-mid: #ff9f1c;
+  --amber-deep: #e86f0c;
+  --warm-glow: 0;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--bg-deep);
+  color: var(--ink-cream);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* Main Navigation Screen */
+.nav-screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: max(20px, env(safe-area-inset-top)) 20px max(26px, env(safe-area-inset-bottom));
+  background:
+    radial-gradient(
+      circle at 50% 48%,
+      rgba(255, 168, 48, calc(0.08 + var(--warm-glow) * 0.28)) 0%,
+      rgba(232, 111, 12, calc(0.03 + var(--warm-glow) * 0.14)) 36%,
+      rgba(20, 17, 15, 0) 70%
+    ),
+    radial-gradient(circle at 50% 50%, #1c1612 0%, var(--bg-deep) 100%);
+  transition: background 400ms ease;
+}
+
+.nav-top-spacer {
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+/* Tiny status whisper shown only until GPS fix arrives or in simulator mode */
+.status-whisper {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  color: var(--ink-subtle);
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 244, 228, 0.05);
+  transition: opacity 300ms ease;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--amber-mid);
+  animation: pulseDot 1.4s ease-in-out infinite;
+}
+
+@keyframes pulseDot {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+
+/* Arrow Stage */
+.arrow-stage {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.arrow-aura {
+  position: absolute;
+  width: min(74vw, 54dvh);
+  height: min(74vw, 54dvh);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 190, 75, calc(0.14 + var(--warm-glow) * 0.25)) 0%,
+    rgba(232, 111, 12, 0) 70%
+  );
+  filter: blur(22px);
+  transform: scale(calc(1 + var(--warm-glow) * 0.14));
+  transition: transform 400ms ease;
+}
+
+.arrow-rotator {
+  position: relative;
+  width: min(76vw, 58dvh);
+  height: min(76vw, 58dvh);
+  max-width: 440px;
+  max-height: 440px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform;
+  transform: rotate3d(0, 0, 1, 0deg);
+}
+
+.arrow-rotator.near-pulse {
+  animation: nearArrowPulse 1.3s ease-in-out infinite;
+}
+
+@keyframes nearArrowPulse {
+  0%, 100% {
+    filter: drop-shadow(0 16px 34px rgba(255, 159, 28, 0.35));
+  }
+  50% {
+    filter: drop-shadow(0 18px 48px rgba(255, 209, 102, 0.72));
+  }
+}
+
+.nav-arrow-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 18px 38px rgba(0, 0, 0, 0.55))
+          drop-shadow(0 0 28px rgba(255, 159, 28, 0.28));
+}
+
+/* Bottom subtle readout */
+.nav-bottom {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+}
+
+.distance-readout {
+  font-size: clamp(22px, 6vw, 30px);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+/* iOS Tap-anywhere Compass Prompt */
+.sensor-prompt {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 24px 20px max(88px, calc(env(safe-area-inset-bottom) + 74px));
+  background: transparent;
+  cursor: pointer;
+}
+
+.sensor-pill {
+  background: rgba(34, 24, 17, 0.9);
+  border: 1px solid rgba(255, 209, 102, 0.35);
+  color: var(--ink-cream);
+  padding: 13px 20px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  text-align: center;
+}
+
+/* Simulator HUD (rendered ONLY when ?sim=1 is explicitly active) */
+.sim-hud {
+  width: min(100%, 440px);
+  background: rgba(28, 22, 18, 0.92);
+  border: 1px solid rgba(255, 209, 102, 0.26);
+  border-radius: 16px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  z-index: 30;
+}
+
+.sim-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.sim-row label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+}
+
+.sim-row input[type="range"] {
+  flex: 1;
+  accent-color: var(--amber-mid);
+}
+
+.sim-btn {
+  border: 1px solid rgba(255, 209, 102, 0.35);
+  background: rgba(255, 159, 28, 0.16);
+  color: var(--ink-cream);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sim-btn.primary {
+  background: var(--amber-deep);
+  border-color: var(--amber-mid);
+  color: #fff;
+}
+
+.sim-btn:active {
+  transform: scale(0.97);
+}

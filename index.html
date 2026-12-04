@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#14110F" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Šipka</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <link rel="stylesheet" href="./css/nav.css" />
+  <link rel="stylesheet" href="./css/celebration.css" />
+</head>
+<body>
+  <!-- Hlavní celoobrazovková šipková navigace (okamžitě bez spoilerů) -->
+  <main id="nav-screen" class="nav-screen" aria-label="Navigační šipka">
+    <div class="nav-top-spacer">
+      <div id="status-whisper" class="status-whisper">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="status-text">Hledám GPS…</span>
+      </div>
+    </div>
+
+    <div class="arrow-stage">
+      <div class="arrow-aura" aria-hidden="true"></div>
+      <div id="arrow-rotator" class="arrow-rotator">
+        <svg class="nav-arrow-svg" viewBox="0 0 260 300" aria-hidden="true">
+          <defs>
+            <linearGradient id="navArrowMain" x1="50%" y1="0%" x2="50%" y2="100%">
+              <stop offset="0%" stop-color="#FFE69A" />
+              <stop offset="46%" stop-color="#FFB238" />
+              <stop offset="100%" stop-color="#E56809" />
+            </linearGradient>
+            <linearGradient id="navArrowLeftFacet" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#FFF5D6" stop-opacity="0.34" />
+              <stop offset="100%" stop-color="#FFE08A" stop-opacity="0.04" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M130 16 L242 258 C246 268 235 278 225 272 L130 220 L35 272 C25 278 14 268 18 258 Z"
+            fill="url(#navArrowMain)"
+            stroke="#FFE9AD"
+            stroke-opacity="0.35"
+            stroke-width="3"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M130 26 L130 212 L34 264 Z"
+            fill="url(#navArrowLeftFacet)"
+          />
+        </svg>
+      </div>
+    </div>
+
+    <div class="nav-bottom">
+      <div id="distance-readout" class="distance-readout">—</div>
+      <!-- Simulátorová lišta se zobrazí pouze při ?sim=1 -->
+      <div id="sim-hud" class="sim-hud hidden">
+        <div class="sim-row">
+          <span id="sim-step-label">Simulátor chůze</span>
+          <div style="display:flex; gap:6px;">
+            <button id="sim-toggle-btn" type="button" class="sim-btn">Pauza</button>
+            <button id="sim-speed-btn" type="button" class="sim-btn">2×</button>
+            <button id="sim-finish-btn" type="button" class="sim-btn primary">Do cíle</button>
+          </div>
+        </div>
+        <div class="sim-row">
+          <label>
+            Otočení mobilu
+            <input id="sim-heading-slider" type="range" min="0" max="359" value="0" />
+            <span id="sim-heading-val" style="min-width:34px; text-align:right;">0°</span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Jednorázová jemná výzva pro iOS Safari kompas -->
+  <div id="sensor-prompt" class="sensor-prompt hidden" role="button" tabindex="0" aria-label="Aktivovat kompas a GPS">
+    <div class="sensor-pill">Klepnutím kamkoliv aktivujte kompas a GPS</div>
+  </div>
+
+  <!-- Finální oslava po dosažení cíle -->
+  <section id="celebration-screen" class="celebration-screen hidden" aria-live="polite">
+    <canvas id="fireworks-canvas" aria-hidden="true"></canvas>
+
+    <div class="celebration-content">
+      <div class="reveal-badge">Jste v cíli!</div>
+
+      <!-- Sladká hostina: Palačinky, Lívance a Vafle přelévané sirupem + barevné bonbónky -->
+      <div class="feast-wrapper">
+        <svg class="feast-svg" viewBox="0 0 520 275" aria-label="Palačinky, lívance a vafle se sirupem a bonbónky">
+          <defs>
+            <linearGradient id="plateGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#FFFBF4" />
+              <stop offset="100%" stop-color="#DFD2C0" />
+            </linearGradient>
+            <linearGradient id="crepeGold" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#F7CA79" />
+              <stop offset="65%" stop-color="#DE943B" />
+              <stop offset="100%" stop-color="#B96C20" />
+            </linearGradient>
+            <linearGradient id="pancakeTop" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#F5BA62" />
+              <stop offset="100%" stop-color="#D47E28" />
+            </linearGradient>
+            <linearGradient id="waffleGold" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#F6C86E" />
+              <stop offset="100%" stop-color="#C87620" />
+            </linearGradient>
+            <linearGradient id="syrupAmber" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#FFB732" />
+              <stop offset="45%" stop-color="#D96B0C" />
+              <stop offset="100%" stop-color="#8C3604" />
+            </linearGradient>
+            <linearGradient id="chocoSyrup" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#703819" />
+              <stop offset="100%" stop-color="#3E1B0A" />
+            </linearGradient>
+          </defs>
+
+          <!-- Společný teplý stín pod talířem -->
+          <ellipse cx="260" cy="242" rx="228" ry="22" fill="#0A0401" opacity="0.55" />
+          <!-- Oválný servírovací talíř -->
+          <ellipse cx="260" cy="226" rx="222" ry="28" fill="url(#plateGrad)" stroke="#C8B6A0" stroke-width="2" />
+          <ellipse cx="260" cy="224" rx="188" ry="18" fill="none" stroke="#E8DDD0" stroke-width="1.5" />
+
+          <!-- ==================== VLEVO: SROLOVANÉ PALAČINKY ==================== -->
+          <g class="dessert-crepes">
+            <!-- Spodní dvě srolované palačinky -->
+            <g transform="translate(46, 178) rotate(-8)">
+              <rect x="0" y="0" width="96" height="32" rx="16" fill="url(#crepeGold)" stroke="#9C5515" stroke-width="1.5" />
+              <ellipse cx="94" cy="16" rx="7" ry="14" fill="#FBE1A8" stroke="#9C5515" stroke-width="1.2" />
+              <path d="M94 9 C97 12, 97 20, 92 22 C89 21, 90 14, 94 14" fill="none" stroke="#683316" stroke-width="2" stroke-linecap="round" />
+            </g>
+            <g transform="translate(56, 152) rotate(5)">
+              <rect x="0" y="0" width="96" height="32" rx="16" fill="url(#crepeGold)" stroke="#9C5515" stroke-width="1.5" />
+              <ellipse cx="94" cy="16" rx="7" ry="14" fill="#FBE1A8" stroke="#9C5515" stroke-width="1.2" />
+              <path d="M94 9 C97 12, 97 20, 92 22 C89 21, 90 14, 94 14" fill="none" stroke="#683316" stroke-width="2" stroke-linecap="round" />
+            </g>
+            <!-- Horní srolovaná palačinka -->
+            <g transform="translate(48, 128) rotate(-3)">
+              <rect x="0" y="0" width="94" height="31" rx="15" fill="url(#crepeGold)" stroke="#9C5515" stroke-width="1.5" />
+              <circle cx="24" cy="11" r="3.5" fill="#B5631A" opacity="0.45" />
+              <circle cx="52" cy="18" r="4.5" fill="#B5631A" opacity="0.38" />
+              <circle cx="71" cy="9" r="3" fill="#B5631A" opacity="0.4" />
+              <ellipse cx="92" cy="15.5" rx="7" ry="13.5" fill="#FBE1A8" stroke="#9C5515" stroke-width="1.2" />
+              <path d="M92 9 C95 12, 95 20, 90 21 C87 20, 88 14, 92 14" fill="none" stroke="#683316" stroke-width="2" stroke-linecap="round" />
+            </g>
+            <!-- Animovaná čokoládová a karamelová poleva přes palačinky -->
+            <path
+              class="syrup-ribbon"
+              d="M54 142 Q66 122 76 148 T98 144 T122 146 T140 165"
+              fill="none"
+              stroke="url(#chocoSyrup)"
+              stroke-width="6.5"
+              stroke-linecap="round"
+            />
+            <path
+              class="syrup-ribbon"
+              d="M60 138 Q70 120 82 145 T105 141 T126 144"
+              fill="none"
+              stroke="url(#syrupAmber)"
+              stroke-width="3.5"
+              stroke-linecap="round"
+            />
+          </g>
+
+          <!-- ==================== UPROSTŘED: KOMÍN LÍVANCŮ + TEKOUCÍ SIRUP ==================== -->
+          <g class="dessert-pancakes">
+            <!-- 4 nadýchané lívance -->
+            <g transform="translate(260, 212)">
+              <ellipse cx="0" cy="4" rx="68" ry="18" fill="#B35D12" />
+              <ellipse cx="0" cy="0" rx="68" ry="17" fill="url(#pancakeTop)" stroke="#9C4E0E" stroke-width="1.4" />
+            </g>
+            <g transform="translate(260, 192)">
+              <ellipse cx="0" cy="4" rx="64" ry="17" fill="#B35D12" />
+              <ellipse cx="0" cy="0" rx="64" ry="16" fill="url(#pancakeTop)" stroke="#9C4E0E" stroke-width="1.4" />
+            </g>
+            <g transform="translate(260, 172)">
+              <ellipse cx="0" cy="4" rx="60" ry="16" fill="#B35D12" />
+              <ellipse cx="0" cy="0" rx="60" ry="15" fill="url(#pancakeTop)" stroke="#9C4E0E" stroke-width="1.4" />
+            </g>
+            <g transform="translate(260, 152)">
+              <ellipse cx="0" cy="4" rx="56" ry="15" fill="#B35D12" />
+              <ellipse cx="0" cy="0" rx="56" ry="14.5" fill="#F9CA7A" stroke="#A65512" stroke-width="1.4" />
+            </g>
+
+            <!-- Plátek rozpouštějícího se másla nahoře -->
+            <path d="M242 140 L276 136 L284 148 L248 153 Z" fill="#FFE67A" stroke="#E0A922" stroke-width="1.3" />
+
+            <!-- Konvička se sirupem nalévající proud javorového sirupu -->
+            <g transform="translate(274, 8) rotate(-36)">
+              <path d="M6 12 C6 5, 36 5, 36 12 L40 34 C41 42, 34 46, 21 46 C8 46, 1 42, 2 34 Z" fill="#FFF7EB" stroke="#C8B6A0" stroke-width="1.6" />
+              <path d="M2 16 L-8 10 L3 24 Z" fill="#FFF7EB" stroke="#C8B6A0" stroke-width="1.4" stroke-linejoin="round" />
+              <path d="M37 16 C47 16, 47 34, 38 35" fill="none" stroke="#C8B6A0" stroke-width="3" stroke-linecap="round" />
+              <ellipse cx="21" cy="11" rx="14" ry="4" fill="#D96B0C" />
+            </g>
+
+            <!-- Proud javorového/karamelového sirupu lijící se z hubičky konvičky -->
+            <path
+              class="syrup-pour-stream"
+              d="M262 24 C258 62, 259 102, 260 144"
+              fill="none"
+              stroke="url(#syrupAmber)"
+              stroke-width="10"
+              stroke-linecap="round"
+            />
+            <path
+              class="syrup-pour-stream"
+              d="M260 27 C256 64, 257 102, 258 140"
+              fill="none"
+              stroke="#FFE094"
+              stroke-opacity="0.58"
+              stroke-width="3"
+              stroke-linecap="round"
+            />
+
+            <!-- Rozlitý sirup stékající po bocích lívanců -->
+            <path
+              d="M214 151 C212 142, 236 138, 260 140 C288 142, 308 144, 307 154
+                 C306 164, 315 178, 309 186 C303 193, 297 175, 292 175
+                 C285 175, 286 206, 276 208 C268 210, 268 176, 259 175
+                 C250 175, 252 198, 242 200 C233 201, 235 172, 226 173
+                 C218 174, 217 192, 210 189 C204 186, 216 162, 214 151 Z"
+              fill="url(#syrupAmber)"
+            />
+            <!-- Odlesky sirupu -->
+            <path
+              class="syrup-drip-loop"
+              d="M276 196 C279 208, 281 218, 276 220 C271 220, 273 208, 276 196 Z"
+              fill="#D96B0C"
+            />
+            <circle class="syrup-drop" cx="242" cy="198" r="4" fill="#EB8214" />
+            <circle class="syrup-drop delay-1" cx="309" cy="186" r="3.6" fill="#EB8214" />
+          </g>
+
+          <!-- ==================== VPRAVO: KŘUPAVÉ BELGICKÉ VAFLE ==================== -->
+          <g class="dessert-waffles">
+            <!-- Spodní vafle -->
+            <g transform="translate(366, 166) rotate(7)">
+              <rect x="0" y="0" width="96" height="54" rx="11" fill="#C9761F" stroke="#8C470B" stroke-width="1.5" />
+              <rect x="4" y="4" width="88" height="46" rx="8" fill="url(#waffleGold)" />
+              <g fill="#B35F14" opacity="0.65">
+                <rect x="11" y="10" width="14" height="14" rx="3" />
+                <rect x="31" y="10" width="14" height="14" rx="3" />
+                <rect x="51" y="10" width="14" height="14" rx="3" />
+                <rect x="71" y="10" width="14" height="14" rx="3" />
+                <rect x="11" y="30" width="14" height="14" rx="3" />
+                <rect x="31" y="30" width="14" height="14" rx="3" />
+                <rect x="51" y="30" width="14" height="14" rx="3" />
+                <rect x="71" y="30" width="14" height="14" rx="3" />
+              </g>
+            </g>
+            <!-- Horní vafle -->
+            <g transform="translate(374, 128) rotate(-5)">
+              <rect x="0" y="0" width="94" height="54" rx="11" fill="#C9761F" stroke="#8C470B" stroke-width="1.5" />
+              <rect x="4" y="4" width="86" height="46" rx="8" fill="url(#waffleGold)" />
+              <g fill="#B35F14" opacity="0.65">
+                <rect x="10" y="10" width="14" height="14" rx="3" />
+                <rect x="30" y="10" width="14" height="14" rx="3" />
+                <rect x="50" y="10" width="14" height="14" rx="3" />
+                <rect x="70" y="10" width="14" height="14" rx="3" />
+                <rect x="10" y="30" width="14" height="14" rx="3" />
+                <rect x="30" y="30" width="14" height="14" rx="3" />
+                <rect x="50" y="30" width="14" height="14" rx="3" />
+                <rect x="70" y="30" width="14" height="14" rx="3" />
+              </g>
+            </g>
+            <!-- Tekoucí sirup přes vafle -->
+            <path
+              class="syrup-ribbon"
+              d="M386 126 Q400 150 415 136 T444 154 T460 174"
+              fill="none"
+              stroke="url(#syrupAmber)"
+              stroke-width="6"
+              stroke-linecap="round"
+            />
+            <circle class="syrup-drop delay-2" cx="458" cy="176" r="3.6" fill="#EB8214" />
+          </g>
+
+          <!-- ==================== BAREVNÉ BONBÓNKY NA TALÍŘI A DEZERTECH ==================== -->
+          <g transform="translate(96, 134)">
+            <g class="candy-pop c1">
+              <circle r="7.5" fill="#FF3B5C" stroke="#B81434" stroke-width="1.5" />
+              <path d="M-4 -3 A5 5 0 0 1 2 -4.5" fill="none" stroke="#FFF" stroke-width="2" stroke-linecap="round" />
+            </g>
+          </g>
+          <g transform="translate(228, 150)">
+            <g class="candy-pop c2">
+              <circle r="7" fill="#33B5FF" stroke="#0B74B8" stroke-width="1.5" />
+              <path d="M-3.5 -2.5 A4.5 4.5 0 0 1 2 -4" fill="none" stroke="#FFF" stroke-width="2" stroke-linecap="round" />
+            </g>
+          </g>
+          <g transform="translate(292, 152)">
+            <g class="candy-pop c3">
+              <circle r="7.5" fill="#4AD963" stroke="#1B8F31" stroke-width="1.5" />
+              <path d="M-4 -3 A5 5 0 0 1 2 -4.5" fill="none" stroke="#FFF" stroke-width="2" stroke-linecap="round" />
+            </g>
+          </g>
+          <g transform="translate(414, 146)">
+            <g class="candy-pop c4">
+              <circle r="7.5" fill="#FFD22E" stroke="#C79200" stroke-width="1.5" />
+              <path d="M-4 -3 A5 5 0 0 1 2 -4.5" fill="none" stroke="#FFF" stroke-width="2" stroke-linecap="round" />
+            </g>
+          </g>
+          <g transform="translate(168, 224)">
+            <g class="candy-pop c5">
+              <circle r="8" fill="#FF66B2" stroke="#BA2570" stroke-width="1.5" />
+              <path d="M-4 -3 A5 5 0 0 1 2 -4.5" fill="none" stroke="#FFF" stroke-width="2" stroke-linecap="round" />
+            </g>
+          </g>
+          <g transform="translate(352, 226)">
+            <g class="candy-pop c6">
+              <circle r="7.5" fill="#FF8A2B" stroke="#C45300" stroke-width="1.5" />
+              <path d="M-4 -3 A5 5 0 0 1 2 -4.5" fill="none" stroke="#FFF" stroke-width="2" stroke-linecap="round" />
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <h1 class="reveal-title">Pancakes House</h1>
+      <p class="reveal-address">Táborská 4566/79, 615 00 Brno</p>
+      <p class="reveal-hint">Klepněte kamkoli pro další ohňostroj</p>
+
+      <!-- Ovládání náhledu zobrazeno jen při ?demo=arrival -->
+      <div id="demo-controls" class="demo-controls hidden">
+        <button id="demo-replay-btn" type="button" class="demo-pill-btn">Přehrát znovu</button>
+        <a href="./setup.html" class="demo-pill-btn">Plánovač trasy</a>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="./js/nav.js"></script>
+</body>
+</html>
