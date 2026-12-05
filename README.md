@@ -22,6 +22,13 @@ Po dosažení cíle se spustí celoobrazovková oslava s palačinkami, lívanci 
 
 Pokud chodec sejde z naplánované trasy (přes `42 m` s přihlédnutím k přesnosti GPS po dobu alespoň `4 s`), aplikace potichu přepočítá novou pěší trasu po ulicích z aktuální polohy až do původního cíle.
 
+## Časomíra před spuštěním (08:20)
+
+Do **`2026-12-05 08:20:00` (CET / Brno)** se místo šipky zobrazuje celoobrazovková časomíra. Po klepnutí na časomíru prohlížeč hlasem (přes vestavěné Web Speech API v češtině, bez API klíčů) oznámí *„Šipka se objeví za …“*. V `08:20` se časomíra sama přepne do navigace.
+
+- Ukázka časomíry ihned (20 s odpočet): `?demo=countdown`
+- Přeskočení časomíry v simulátoru: `?sim=1` (nebo `?unlock=off`)
+
 ## Tajný náhled trasy a polohy
 
 Na obrazovce se šipkou nejsou žádné rušivé prvky ani odkazy na mapu. Pokud si ale potřebujete rychle zkontrolovat trasu a aktuální polohu:
@@ -33,5 +40,5 @@ Na obrazovce se šipkou nejsou žádné rušivé prvky ani odkazy na mapu. Pokud
 ## Testy
 
 ```bash
-node --test tests/geo.test.mjs tests/secret-map.test.mjs tests/reroute.test.mjs tests/arrow-designs.test.mjs
+node --test tests/geo.test.mjs tests/secret-map.test.mjs tests/reroute.test.mjs tests/arrow-designs.test.mjs tests/countdown.test.mjs
 ```

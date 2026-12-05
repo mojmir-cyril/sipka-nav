@@ -13,8 +13,22 @@
   <link rel="stylesheet" href="./css/celebration.css" />
 </head>
 <body>
+  <!-- Časomíra před spuštěním šipky -->
+  <section id="countdown-screen" class="countdown-screen hidden" aria-label="Časomíra do spuštění šipky">
+    <div class="countdown-aura" aria-hidden="true"></div>
+    <div class="countdown-content">
+      <div class="countdown-kicker">Šipka se objeví za</div>
+      <button id="countdown-trigger" type="button" class="countdown-trigger" aria-label="Zbývající čas — klepnutím přehrajete hlasové oznámení">
+        <span id="countdown-time" class="countdown-time">--:--</span>
+        <span class="countdown-tap-hint">🔊 Klepněte na časomíru</span>
+      </button>
+      <div id="countdown-speech-feedback" class="countdown-speech-feedback" aria-live="polite"></div>
+    </div>
+    <div id="countdown-target-label" class="countdown-target-label"></div>
+  </section>
+
   <!-- Hlavní celoobrazovková šipková navigace (okamžitě bez spoilerů) -->
-  <main id="nav-screen" class="nav-screen" aria-label="Navigační šipka">
+  <main id="nav-screen" class="nav-screen hidden" aria-label="Navigační šipka">
     <div class="nav-top-spacer">
       <div id="status-whisper" class="status-whisper">
         <span class="status-dot" aria-hidden="true"></span>

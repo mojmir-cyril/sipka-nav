@@ -12,6 +12,8 @@ export const DESTINATION = {
 
 export const PUBLIC_BASE_URL = 'https://mojmir-cyril.github.io/sipka-nav/';
 
+export const DEFAULT_UNLOCK_AT = '2026-12-05T08:20:00+01:00';
+
 export const NAV_DEFAULTS = {
   arrivalRadiusM: 18,
   lookaheadM: 22,

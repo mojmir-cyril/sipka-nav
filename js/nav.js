@@ -2,7 +2,8 @@ import {
   DESTINATION,
   NAV_DEFAULTS,
   API_ENDPOINTS,
-  SAMPLE_WALK_ROUTE
+  SAMPLE_WALK_ROUTE,
+  DEFAULT_UNLOCK_AT
 } from './config.js';
 import {
   haversineDistance,
@@ -21,6 +22,7 @@ import {
   resolveArrowDesignId
 } from './arrow-designs.js';
 import { createRerouteController, ensureRouteEndsAtDestination } from './reroute.js';
+import { createCountdownController, parseUnlockTimestamp } from './countdown.js';
 
 const navScreen = document.getElementById('nav-screen');
 const arrowRotator = document.getElementById('arrow-rotator');
@@ -46,6 +48,8 @@ const demoReplayBtn = document.getElementById('demo-replay-btn');
 const query = new URLSearchParams(window.location.search);
 const isSim = query.get('sim') === '1';
 const isDemoArrival = query.get('demo') === 'arrival';
+const isDemoCountdown = query.get('demo') === 'countdown';
+const unlockParam = query.get('unlock');
 
 let activeRoute = null;
 let arrivalRadiusM = NAV_DEFAULTS.arrivalRadiusM;
@@ -64,6 +68,8 @@ let autoRouteFetched = false;
 let rerouteVersion = 0;
 let whisperRestoreTimer = null;
 let onSimRouteRecalculated = null;
+let isCountdownLocked = false;
+let navigationStarted = false;
 
 const rerouteCtrl = createRerouteController();
 const celebration = createCelebrationController(celebrationScreen, fireworksCanvas);
@@ -516,25 +522,38 @@ const secretTapDetector = createMultiTapDetector({
   maxIntervalMs: 650,
   maxTotalMs: 2200,
   onTrigger: () => {
-    if (!hasArrived && !isDemoArrival) {
+    if (!hasArrived && !isDemoArrival && !isCountdownLocked) {
       secretMap.open();
     }
   }
 });
 
 distanceReadout.addEventListener('click', () => {
-  if (!hasArrived && !isDemoArrival) {
+  if (!hasArrived && !isDemoArrival && !isCountdownLocked) {
     secretTapDetector.registerTap();
   }
 });
 
 window.addEventListener('keydown', (e) => {
-  if (hasArrived || isDemoArrival) return;
+  if (hasArrived || isDemoArrival || isCountdownLocked) return;
   if (e.key !== 'm' && e.key !== 'M') return;
   const tag = document.activeElement?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
   secretMap.toggle();
 });
+
+function startNavigationExperience(hasPresetRoute) {
+  if (navigationStarted) return;
+  navigationStarted = true;
+  isCountdownLocked = false;
+  navScreen.classList.remove('hidden');
+
+  if (isSim) {
+    runSimulator();
+  } else {
+    runLiveNavigation(hasPresetRoute);
+  }
+}
 
 // --- Bootstrap ---
 requestAnimationFrame(animateArrow);
@@ -553,13 +572,35 @@ if (isDemoArrival) {
     rerouteCtrl.reset();
     initRouteFromHash();
     lastSegIdx = 0;
-    updateNavigationFrame();
-    secretMap.update(getSecretMapState(), { force: true });
+    if (!isCountdownLocked) {
+      updateNavigationFrame();
+      secretMap.update(getSecretMapState(), { force: true });
+    }
   });
 
-  if (isSim) {
-    runSimulator();
+  let unlockAtMs;
+  if (isDemoCountdown) {
+    unlockAtMs = Date.now() + 20_000;
+  } else if (unlockParam !== null) {
+    unlockAtMs = parseUnlockTimestamp(unlockParam, null);
+  } else if (isSim) {
+    unlockAtMs = null;
   } else {
-    runLiveNavigation(hasPresetRoute);
+    unlockAtMs = parseUnlockTimestamp(DEFAULT_UNLOCK_AT);
+  }
+
+  if (unlockAtMs !== null && Date.now() < unlockAtMs) {
+    isCountdownLocked = true;
+    createCountdownController({
+      screenEl: document.getElementById('countdown-screen'),
+      triggerEl: document.getElementById('countdown-trigger'),
+      timeEl: document.getElementById('countdown-time'),
+      targetLabelEl: document.getElementById('countdown-target-label'),
+      speechFeedbackEl: document.getElementById('countdown-speech-feedback'),
+      unlockAtMs,
+      onUnlock: () => startNavigationExperience(hasPresetRoute)
+    });
+  } else {
+    startNavigationExperience(hasPresetRoute);
   }
 }
